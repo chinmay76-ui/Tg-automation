@@ -42,7 +42,7 @@ def index():
 @app.route("/api/status/<acc_id>")
 def status(acc_id):
     running = is_running(acc_id)
-    seconds_left = 300 # Default 5 mins
+    seconds_left = 540 # Default 9 mins 
     
     if running and os.path.exists(f"timer_{acc_id}.txt"):
         try:

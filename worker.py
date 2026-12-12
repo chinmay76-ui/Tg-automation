@@ -11,7 +11,7 @@ load_dotenv()
 
 ACCOUNT_ID = sys.argv[1] if len(sys.argv) > 1 else None
 TIMER_FILE = f"timer_{ACCOUNT_ID}.txt"
-DELAY = 300  # EXACTLY 5 MINUTES
+DELAY = 540  # EXACTLY 9 MINUTES (540 seconds)  # EXACTLY 5 MINUTES
 
 async def main():
     if not ACCOUNT_ID:
