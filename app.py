@@ -9,24 +9,19 @@ import uuid
 app = Flask(__name__)
 
 def load_accounts():
-    if not os.path.exists('accounts.json'):
-        return {"accounts": []}
+    if not os.path.exists('accounts.json'): return {"accounts": []}
     try:
-        with open('accounts.json', 'r') as f:
-            return json.load(f)
-    except:
-        return {"accounts": []}
+        with open('accounts.json', 'r') as f: return json.load(f)
+    except: return {"accounts": []}
 
 def save_accounts(data):
-    with open('accounts.json', 'w') as f:
-        json.dump(data, f, indent=4)
+    with open('accounts.json', 'w') as f: json.dump(data, f, indent=4)
 
 def is_running(acc_id):
     pid_file = f"worker_{acc_id}.pid"
     if not os.path.exists(pid_file): return False
     try:
-        with open(pid_file, "r") as f:
-            pid = int(f.read().strip())
+        with open(pid_file, "r") as f: pid = int(f.read().strip())
         os.kill(pid, 0)
         return True
     except OSError:
@@ -41,16 +36,12 @@ def index():
 @app.route("/api/status/<acc_id>")
 def status(acc_id):
     running = is_running(acc_id)
-    
-    # Read the history table
     history = []
     history_file = f"history_{acc_id}.json"
     if os.path.exists(history_file):
         try:
-            with open(history_file, 'r') as f:
-                history = json.load(f)
+            with open(history_file, 'r') as f: history = json.load(f)
         except: pass
-            
     return jsonify({"is_running": running, "history": history})
 
 @app.route("/add_account", methods=["POST"])
@@ -60,7 +51,8 @@ def add_account():
         "id": str(uuid.uuid4())[:8],
         "name": f"Account {len(data['accounts']) + 1}",
         "session": "",
-        "channels": [""]
+        "channels": [""],
+        "mode": "copy"  # Default mode
     }
     data['accounts'].append(new_acc)
     save_accounts(data)
@@ -84,6 +76,7 @@ def save_account(acc_id):
             acc['name'] = req.get('name', acc['name'])
             acc['session'] = req.get('session', acc['session'])
             acc['channels'] = [c.strip() for c in req.get('channels', []) if c.strip()]
+            acc['mode'] = req.get('mode', 'copy') # Save the mode
             break
     save_accounts(data)
     return jsonify({"status": "success"})
@@ -92,8 +85,7 @@ def save_account(acc_id):
 def toggle_worker(acc_id):
     pid_file = f"worker_{acc_id}.pid"
     if is_running(acc_id):
-        with open(pid_file, "r") as f:
-            pid = int(f.read().strip())
+        with open(pid_file, "r") as f: pid = int(f.read().strip())
         os.kill(pid, signal.SIGTERM)
         if os.path.exists(pid_file): os.remove(pid_file)
         return jsonify({"is_running": False})
@@ -106,8 +98,7 @@ def toggle_worker(acc_id):
             stderr=subprocess.STDOUT,
             start_new_session=True
         )
-        with open(pid_file, "w") as f:
-            f.write(str(proc.pid))
+        with open(pid_file, "w") as f: f.write(str(proc.pid))
         return jsonify({"is_running": True})
 
 if __name__ == "__main__":
