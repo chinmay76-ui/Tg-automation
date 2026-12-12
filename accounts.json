@@ -1,0 +1,17 @@
+{
+    "accounts": [
+        {
+            "id": "9d242381",
+            "name": "New Account",
+            "session": "1BVtsOJ0Bu0QFv13ieEXRnpFmq18rwFo2fXDHiqL56yExY3i4FlnZ2rJD2B9-_wSf8E10fsVN4FpGOwH38BHQqCJZuLfichrb17BkNzDk6ba8GtsO7SUy42EKLNYKHw92tQVxeoAFCOfl26XcAOnC54RHi32ejn_IqgrL5wxVK6lYfbl3wonOqjgdhik2BxOgSrDlSyurRFV7OlllJP6xdsdsK1oR9Wq62PW9cRPuIHom_M2rrbBqImJEK0kUd59MWBg_qpZs18pqV56ZfHyGegsxXlZLKUw2xc8_7znyuixEDrzFJDyPfq_2pRFJnyh7ocFIirQXqOstFx4LgcA-sNVINr4ExAU=",
+            "channels": [
+                "https://t.me/saas_stuff",
+                "https://t.me/Kirogptchats",
+                "https://t.me/sandromania_chat_english",
+                "t.me/CHATgptdeal"
+            ],
+            "delay": 60,
+            "status": "stopped"
+        }
+    ]
+}

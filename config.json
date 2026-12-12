@@ -1,0 +1,11 @@
+{
+    "channels": [
+        "https://t.me/saas_stuff",
+        "https://t.me/Kirogptchats",
+        "t.me/CHATgptdeal",
+        "t.me/chahatstore",
+        "https://t.me/sandromania_chat_english"
+    ],
+    "delay_seconds": 60,
+    "source": "me"
+}
