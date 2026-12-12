@@ -13,16 +13,15 @@ load_dotenv()
 
 ACCOUNT_ID = sys.argv[1] if len(sys.argv) > 1 else None
 TIMER_FILE = f"timer_{ACCOUNT_ID}.txt"
-DELAY = 540  # 9 minutes loop (540 seconds)
 
-# ── SAFETY SETTINGS ──────────────────────────────────────────────────────────
+# ── SETTINGS ─────────────────────────────────────────────────────────────────
+DELAY = 540  # 9 minutes wait time after the cycle finishes (540 seconds)
 MAX_MESSAGES_PER_HOUR = 50
 MAX_MESSAGES_PER_DAY = 500
 MIN_DELAY_BETWEEN_CHANNELS = 20
 MAX_DELAY_BETWEEN_CHANNELS = 40
 # ─────────────────────────────────────────────────────────────────────────────
 
-# Invisible characters that won't show up on Telegram
 INVISIBLE_CHARS = ['\u200b', '\u200c', '\u200d', '\ufeff']
 
 message_count_hour = 0
@@ -51,16 +50,12 @@ def increment_counters():
 
 async def send_with_spintax(client, target, message):
     """Copies the message with an invisible character to bypass spam filters."""
-    # Pick a random invisible character
     spintax = random.choice(INVISIBLE_CHARS)
-    
     try:
         if message.media:
-            # It's a photo or video. Add the invisible char to the caption.
             caption = (message.text or "") + spintax
             await client.send_file(target, message.media, caption=caption)
         else:
-            # It's just text. Add the invisible char to the text.
             text = (message.text or "") + spintax
             await client.send_message(target, text)
             
@@ -97,11 +92,12 @@ async def main():
     
     try:
         await client.start()
-        print(f"[{ACCOUNT_ID}] Connected! Spintax Engine Active.")
+        print(f"[{ACCOUNT_ID}] Connected! Auto-Loop Engine Active.")
     except Exception as e:
         print(f"[{ACCOUNT_ID}] Login Failed: {e}")
         return
 
+    # INFINITE LOOP STARTS HERE
     while True:
         try:
             if not can_send():
@@ -109,6 +105,7 @@ async def main():
                 await asyncio.sleep(3600)
                 continue
 
+            # Set the timer
             next_run = time.time() + DELAY
             with open(TIMER_FILE, 'w') as f:
                 f.write(str(next_run))
@@ -125,7 +122,7 @@ async def main():
                 messages = await client.get_messages('me', limit=1)
                 if messages:
                     latest_msg = messages[0]
-                    print(f"[{ACCOUNT_ID}] Spintaxing msg {latest_msg.id} to {len(channels)} channels...")
+                    print(f"[{ACCOUNT_ID}] Starting full cycle to {len(channels)} channels...")
                     
                     for i, channel in enumerate(channels):
                         await send_with_spintax(client, channel, latest_msg)
@@ -137,11 +134,12 @@ async def main():
             else:
                 print(f"[{ACCOUNT_ID}] No channels configured.")
 
-            print(f"[{ACCOUNT_ID}] Waiting {DELAY}s for next loop...")
+            print(f"[{ACCOUNT_ID}] Cycle finished. Waiting {DELAY}s for next cycle...")
             await asyncio.sleep(DELAY)
 
         except Exception as e:
-            print(f"[{ACCOUNT_ID}] Loop Error: {e}")
+            # This ensures the bot NEVER stops. If there's a crash, it waits 10s and restarts.
+            print(f"[{ACCOUNT_ID}] Loop Error: {e}. Restarting cycle in 10s...")
             await asyncio.sleep(10)
 
 if __name__ == '__main__':

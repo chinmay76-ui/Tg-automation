@@ -37,12 +37,25 @@ def is_running(acc_id):
 @app.route("/")
 def index():
     data = load_accounts()
+    
+    # Calculate dynamic cycle time for each account (9 mins + average channel delays)
+    for acc in data['accounts']:
+        num_channels = len(acc.get('channels', []))
+        # If 3 channels, there are 2 delays of ~30s each = 60s.
+        extra_delay = (num_channels - 1) * 30 if num_channels > 1 else 0
+        total_cycle_seconds = 540 + extra_delay 
+        
+        # Format as MM:SS
+        m = total_cycle_seconds // 60
+        s = total_cycle_seconds % 60
+        acc['cycle_time_str'] = f"{m}m {s}s" if s > 0 else f"{m}m"
+
     return render_template("index.html", accounts=data['accounts'])
 
 @app.route("/api/status/<acc_id>")
 def status(acc_id):
     running = is_running(acc_id)
-    seconds_left = 540 # Default 9 mins 
+    seconds_left = 540 # Default 9 mins wait
     
     if running and os.path.exists(f"timer_{acc_id}.txt"):
         try:

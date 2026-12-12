@@ -18,7 +18,9 @@
         .card { background: rgba(30,41,59,0.7); border: 1px solid rgba(255,255,255,0.1); border-radius: 20px; padding: 25px; }
         .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; padding-bottom: 10px; border-bottom: 1px solid rgba(255,255,255,0.1); }
         .status-box { display: flex; justify-content: space-between; align-items: center; background: rgba(0,0,0,0.3); padding: 10px; border-radius: 10px; margin-bottom: 15px; }
+        .status-left { display: flex; flex-direction: column; gap: 4px; }
         .status-text { font-weight: 600; font-size: 14px; display: flex; align-items: center; gap: 8px; }
+        .cycle-text { font-size: 11px; color: #94a3b8; font-weight: 600; text-transform: uppercase; }
         .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--danger); }
         .dot.active { background: var(--success); box-shadow: 0 0 10px var(--success); animation: pulse 1.5s infinite; }
         @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.5; } 100% { opacity: 1; } }
@@ -51,11 +53,16 @@
             </div>
 
             <div class="status-box">
-                <div class="status-text">
-                    <div class="dot" id="dot-{{ acc.id }}"></div>
-                    <span id="text-{{ acc.id }}">Stopped</span>
+                <div class="status-left">
+                    <div class="status-text">
+                        <div class="dot" id="dot-{{ acc.id }}"></div>
+                        <span id="text-{{ acc.id }}">Stopped</span>
+                    </div>
+                    <!-- Show dynamic cycle time here -->
+                    <div class="cycle-text">Full Cycle: ~{{ acc.cycle_time_str }}</div>
                 </div>
-                    <div class="timer" id="timer-{{ acc.id }}">09:00</div>            </div>
+                <div class="timer" id="timer-{{ acc.id }}">00:00</div>
+            </div>
 
             <label>Session String</label>
             <input type="password" id="session-{{ acc.id }}" value="{{ acc.session }}" placeholder="Paste 1BVtsOK... session here" onchange="saveAccount('{{ acc.id }}')">
@@ -72,7 +79,7 @@
             <button class="btn" style="width: 100%; padding: 8px; font-size: 12px; background: rgba(255,255,255,0.1);" onclick="addChannel('{{ acc.id }}')">➕ Add Channel</button>
 
             <div class="actions">
-                <button id="btn-toggle-{{ acc.id }}" class="btn btn-success" onclick="toggleBot('{{ acc.id }}')">▶️ Start (5 Min Loop)</button>
+                <button id="btn-toggle-{{ acc.id }}" class="btn btn-success" onclick="toggleBot('{{ acc.id }}')">▶️ Start (Auto Loop)</button>
                 <button class="btn btn-save" onclick="saveAccount('{{ acc.id }}')">💾 Save</button>
             </div>
         </div>
@@ -102,9 +109,9 @@
                 } else {
                     dot.className = 'dot';
                     text.innerText = 'Stopped';
-                    btn.innerText = '▶️ Start (9 Min Loop)';
+                    btn.innerText = '▶️ Start (Auto Loop)';
                     btn.className = 'btn btn-success';
-                    timerDisplay.innerText = '09:00';
+                    timerDisplay.innerText = '00:00';
                 }
             } catch (e) {}
         }
@@ -151,7 +158,6 @@
         }
 
         async function toggleBot(id) {
-            // Save right before starting to make sure backend has the data
             await saveAccount(id); 
             await fetch('/toggle/' + id, { method: 'POST' });
             updateStatus(id);
