@@ -1,76 +1,63 @@
 import asyncio
-import json
 import os
-import sys
 import time
+import json
+from dotenv import load_dotenv
 from telethon import TelegramClient
 from telethon.sessions import StringSession
 
-ACCOUNT_ID = sys.argv[1] if len(sys.argv) > 1 else None
-TIMER_FILE = f"timer_{ACCOUNT_ID}.txt"
+load_dotenv()
 
-def save_timer(next_time):
-    try:
-        with open(TIMER_FILE, 'w') as f:
-            f.write(str(next_time))
-    except:
-        pass
+# Read delay from config.json
+def get_config():
+    if not os.path.exists('config.json'):
+        return {"delay": 300}
+    with open('config.json', 'r') as f:
+        return json.load(f)
 
 async def forward_message(client, target, message_id):
     try:
         await client.forward_messages(entity=target, messages=message_id, from_peer='me')
-        print(f"[{ACCOUNT_ID}] [OK] Sent to {target}")
+        print(f"[OK] Sent to {target}")
     except Exception as e:
-        print(f"[{ACCOUNT_ID}] [ERROR] Failed to send to {target}: {e}")
+        print(f"[ERROR] Failed to send to {target}: {e}")
 
 async def main():
-    if not ACCOUNT_ID:
-        return
-
-    # Read account config
-    try:
-        with open('accounts.json', 'r') as f:
-            data = json.load(f)
-        acc = next((a for a in data['accounts'] if a['id'] == ACCOUNT_ID), None)
-    except:
-        print("Failed to read accounts.json")
-        return
-
-    if not acc:
-        return
-
-    session_string = acc['session']
-    channels = acc['channels']
-    delay = acc['delay']
-
-    if not channels or not session_string:
-        print("No channels or session string.")
-        return
-
-    client = TelegramClient(StringSession(session_string), int(os.getenv('API_ID')), os.getenv('API_HASH'))
+    config = get_config()
+    delay = config.get('delay', 300)
+    
+    client = TelegramClient(StringSession(os.getenv('SESSION_STRING')), int(os.getenv('API_ID')), os.getenv('API_HASH'))
     await client.start()
-    print(f"[{ACCOUNT_ID}] Automation Started. Running infinite loop...")
+    print(f"🚀 Bot started! Running loop every {delay} seconds...")
 
     while True:
         try:
-            # Save timer immediately before starting the loop
-            save_timer(time.time() + delay)
+            # Fetch the latest delay from config in case you changed it in the UI
+            config = get_config()
+            delay = config.get('delay', 300)
 
-            # Get latest message
-            messages = await client.get_messages('me', limit=1)
-            if messages:
-                latest_message = messages[0]
-                print(f"[{ACCOUNT_ID}] Sending message (ID: {latest_message.id})...")
-                
-                tasks = [forward_message(client, channel, latest_message.id) for channel in channels]
-                await asyncio.gather(*tasks, return_exceptions=True)
-            
-            # Wait
+            # Save the exact time the NEXT message will be sent
+            next_run = time.time() + delay
+            with open('timer.txt', 'w') as f:
+                f.write(str(next_run))
+
+            channels = config.get('channels', [])
+            if channels:
+                messages = await client.get_messages('me', limit=1)
+                if messages:
+                    msg_id = messages[0].id
+                    print(f"Sending message ID {msg_id} to {len(channels)} channels...")
+                    tasks = [forward_message(client, c, msg_id) for c in channels]
+                    await asyncio.gather(*tasks)
+            else:
+                print("No channels configured yet.")
+
+            # Sleep for the configured delay
             await asyncio.sleep(delay)
 
         except Exception as e:
-            print(f"[{ACCOUNT_ID}] Loop Error: {e}")
-            await asyncio.sleep(10) # Wait 10 seconds before retrying if it crashes
+            print(f"Loop Error: {e}")
+            await asyncio.sleep(10)
 
 if __name__ == '__main__':
     asyncio.run(main())
