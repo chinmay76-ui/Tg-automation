@@ -7,18 +7,14 @@ from telethon import TelegramClient
 from telethon.sessions import StringSession
 
 ACCOUNT_ID = sys.argv[1] if len(sys.argv) > 1 else None
+TIMER_FILE = f"timer_{ACCOUNT_ID}.txt"
 
-def save_next_run(next_time):
+def save_timer(next_time):
     try:
-        with open('accounts.json', 'r') as f:
-            data = json.load(f)
-        for acc in data['accounts']:
-            if acc['id'] == ACCOUNT_ID:
-                acc['next_run'] = next_time
-        with open('accounts.json', 'w') as f:
-            json.dump(data, f, indent=4)
-    except Exception as e:
-        print(f"Error saving timer: {e}")
+        with open(TIMER_FILE, 'w') as f:
+            f.write(str(next_time))
+    except:
+        pass
 
 async def forward_message(client, target, message_id):
     try:
@@ -31,10 +27,15 @@ async def main():
     if not ACCOUNT_ID:
         return
 
-    with open('accounts.json', 'r') as f:
-        data = json.load(f)
-    
-    acc = next((a for a in data['accounts'] if a['id'] == ACCOUNT_ID), None)
+    # Read account config
+    try:
+        with open('accounts.json', 'r') as f:
+            data = json.load(f)
+        acc = next((a for a in data['accounts'] if a['id'] == ACCOUNT_ID), None)
+    except:
+        print("Failed to read accounts.json")
+        return
+
     if not acc:
         return
 
@@ -42,35 +43,34 @@ async def main():
     channels = acc['channels']
     delay = acc['delay']
 
-    if not channels:
+    if not channels or not session_string:
+        print("No channels or session string.")
         return
 
     client = TelegramClient(StringSession(session_string), int(os.getenv('API_ID')), os.getenv('API_HASH'))
     await client.start()
     print(f"[{ACCOUNT_ID}] Automation Started. Running infinite loop...")
 
-    # Save the timer IMMEDIATELY so the website doesn't reset
-    save_next_run(time.time() + delay)
-
     while True:
         try:
-            # Save the next run time BEFORE sending the message
-            next_run_time = time.time() + delay
-            save_next_run(next_run_time)
+            # Save timer immediately before starting the loop
+            save_timer(time.time() + delay)
 
+            # Get latest message
             messages = await client.get_messages('me', limit=1)
             if messages:
                 latest_message = messages[0]
-                print(f"[{ACCOUNT_ID}] Sending latest message (ID: {latest_message.id})...")
+                print(f"[{ACCOUNT_ID}] Sending message (ID: {latest_message.id})...")
                 
                 tasks = [forward_message(client, channel, latest_message.id) for channel in channels]
                 await asyncio.gather(*tasks, return_exceptions=True)
-                
+            
+            # Wait
             await asyncio.sleep(delay)
 
         except Exception as e:
             print(f"[{ACCOUNT_ID}] Loop Error: {e}")
-            await asyncio.sleep(delay)
+            await asyncio.sleep(10) # Wait 10 seconds before retrying if it crashes
 
 if __name__ == '__main__':
     asyncio.run(main())

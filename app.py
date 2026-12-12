@@ -12,8 +12,11 @@ app = Flask(__name__)
 def load_accounts():
     if not os.path.exists('accounts.json'):
         return {"accounts": []}
-    with open('accounts.json', 'r') as f:
-        return json.load(f)
+    try:
+        with open('accounts.json', 'r') as f:
+            return json.load(f)
+    except:
+        return {"accounts": []}
 
 def save_accounts(data):
     with open('accounts.json', 'w') as f:
@@ -40,14 +43,17 @@ def index():
         acc['is_running'] = is_running(acc['id'])
         
         if acc['is_running']:
-            # If the worker is just starting and hasn't saved a time yet
-            if 'next_run' not in acc or acc['next_run'] == 0:
-                acc['next_run'] = current_time + acc['delay']
-            
-            # Calculate exact seconds left
-            seconds_left = int(acc['next_run'] - current_time)
-            # If it's negative (lag), just set it to 0. Don't instantly reset it to delay.
-            acc['seconds_left'] = max(0, seconds_left) 
+            timer_file = f"timer_{acc['id']}.txt"
+            if os.path.exists(timer_file):
+                try:
+                    with open(timer_file, 'r') as f:
+                        next_run = float(f.read().strip())
+                    seconds_left = int(next_run - current_time)
+                    acc['seconds_left'] = max(0, seconds_left) 
+                except:
+                    acc['seconds_left'] = acc['delay']
+            else:
+                acc['seconds_left'] = acc['delay']
         else:
             acc['seconds_left'] = acc['delay']
 
@@ -62,8 +68,7 @@ def add_account():
         "session": "",
         "channels": [""],
         "delay": 60,
-        "status": "stopped",
-        "next_run": 0
+        "status": "stopped"
     }
     data['accounts'].append(new_acc)
     save_accounts(data)
@@ -76,6 +81,11 @@ def delete_account(acc_id):
     data = load_accounts()
     data['accounts'] = [a for a in data['accounts'] if a['id'] != acc_id]
     save_accounts(data)
+    
+    # Clean up timer file
+    timer_file = f"timer_{acc_id}.txt"
+    if os.path.exists(timer_file): os.remove(timer_file)
+    
     return jsonify({"status": "success"})
 
 @app.route("/save_account/<acc_id>", methods=["POST"])
@@ -95,6 +105,7 @@ def save_account(acc_id):
 @app.route("/toggle/<acc_id>", methods=["POST"])
 def toggle_worker(acc_id):
     pid_file = f"worker_{acc_id}.pid"
+    timer_file = f"timer_{acc_id}.txt"
     data = load_accounts()
     
     if is_running(acc_id):
@@ -102,11 +113,7 @@ def toggle_worker(acc_id):
             pid = int(f.read().strip())
         os.kill(pid, signal.SIGTERM)
         if os.path.exists(pid_file): os.remove(pid_file)
-        for acc in data['accounts']:
-            if acc['id'] == acc_id: 
-                acc['status'] = 'stopped'
-                acc['next_run'] = 0
-        save_accounts(data)
+        if os.path.exists(timer_file): os.remove(timer_file)
         return jsonify({"is_running": False})
     else:
         log_file = f"worker_{acc_id}.log"
@@ -119,9 +126,6 @@ def toggle_worker(acc_id):
         )
         with open(pid_file, "w") as f:
             f.write(str(proc.pid))
-        for acc in data['accounts']:
-            if acc['id'] == acc_id: acc['status'] = 'running'
-        save_accounts(data)
         return jsonify({"is_running": True})
 
 if __name__ == "__main__":

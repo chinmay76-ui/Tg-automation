@@ -121,7 +121,12 @@
 
             timers[id] = setInterval(() => {
                 if (secondsLeft < 0) {
-                    secondsLeft = parseInt(document.getElementById('delay-' + id).value); 
+                    // Stay at 00:00 for 2 seconds to let the bot send the message
+                    if (secondsLeft < -2) {
+                        secondsLeft = parseInt(document.getElementById('delay-' + id).value); 
+                    } else {
+                        secondsLeft = 0;
+                    }
                 }
                 
                 const m = Math.floor(secondsLeft / 60);
@@ -207,7 +212,7 @@
                 dot.className = "dot dot-running";
                 statusText.innerText = "Running";
                 statusText.className = "text-success";
-                startVisualTimer(id, delay);
+                startVisualTimer(id, delay); // Start at full delay immediately
             } else {
                 btn.innerText = "▶️ Start Bot";
                 btn.className = "btn btn-success";
