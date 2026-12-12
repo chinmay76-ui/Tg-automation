@@ -3,78 +3,102 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>TG Automation Panel</title>
+    <title>Ultimate TG Panel</title>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
     <style>
         :root { --primary: #6366f1; --success: #10b981; --danger: #ef4444; --bg-dark: #0f172a; }
         * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Outfit', sans-serif; }
-        body { background-color: var(--bg-dark); color: #e2e8f0; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; }
-        
-        .card { background: rgba(30, 41, 59, 0.8); backdrop-filter: blur(16px); border: 1px solid rgba(255,255,255,0.1); border-radius: 20px; padding: 30px; width: 100%; max-width: 500px; box-shadow: 0 20px 40px rgba(0,0,0,0.4); }
-        h1 { font-size: 24px; text-align: center; margin-bottom: 20px; background: linear-gradient(to right, #818cf8, #c084fc); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
-        
-        label { font-size: 13px; color: #94a3b8; display: block; margin-bottom: 5px; font-weight: 600; }
-        input, textarea { width: 100%; padding: 12px; background: rgba(15,23,42,0.8); border: 1px solid rgba(255,255,255,0.1); border-radius: 10px; color: white; margin-bottom: 15px; font-size: 14px; }
-        textarea { height: 100px; resize: none; font-family: monospace; }
-        input:focus, textarea:focus { outline: none; border-color: var(--primary); }
-        
-        .btn { width: 100%; padding: 14px; border: none; border-radius: 10px; font-size: 16px; font-weight: 600; cursor: pointer; transition: 0.3s; color: white; margin-bottom: 10px; }
-        .btn-save { background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); }
-        .btn-start { background: var(--success); }
-        .btn-stop { background: var(--danger); }
-        .btn:hover { transform: translateY(-2px); filter: brightness(1.1); }
-
-        .status-box { display: flex; justify-content: space-between; align-items: center; background: rgba(0,0,0,0.3); padding: 15px; border-radius: 10px; margin-bottom: 20px; border: 1px solid rgba(255,255,255,0.05); }
-        .status-text { font-weight: 600; display: flex; align-items: center; gap: 8px; }
+        body { background-color: var(--bg-dark); color: #e2e8f0; min-height: 100vh; padding: 40px 20px; }
+        .header { display: flex; justify-content: space-between; align-items: center; max-width: 900px; margin: 0 auto 30px auto; background: rgba(30,41,59,0.7); padding: 20px 30px; border-radius: 20px; border: 1px solid rgba(255,255,255,0.1); }
+        h1 { font-size: 24px; font-weight: 700; background: linear-gradient(to right, #818cf8, #c084fc); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .btn { padding: 12px 24px; border: none; border-radius: 12px; font-weight: 600; cursor: pointer; transition: 0.3s; color: white; }
+        .btn-primary { background: var(--primary); }
+        .btn-primary:hover { background: #4f46e5; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(400px, 1fr)); gap: 20px; max-width: 900px; margin: 0 auto; }
+        .card { background: rgba(30,41,59,0.7); border: 1px solid rgba(255,255,255,0.1); border-radius: 20px; padding: 25px; }
+        .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; padding-bottom: 10px; border-bottom: 1px solid rgba(255,255,255,0.1); }
+        .status-box { display: flex; justify-content: space-between; align-items: center; background: rgba(0,0,0,0.3); padding: 10px; border-radius: 10px; margin-bottom: 15px; }
+        .status-text { font-weight: 600; font-size: 14px; display: flex; align-items: center; gap: 8px; }
         .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--danger); }
         .dot.active { background: var(--success); box-shadow: 0 0 10px var(--success); animation: pulse 1.5s infinite; }
         @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.5; } 100% { opacity: 1; } }
-        
-        .timer { font-family: monospace; font-size: 20px; font-weight: 700; color: #38bdf8; }
+        .timer { font-family: monospace; font-size: 18px; color: #38bdf8; font-weight: bold; }
+        label { font-size: 12px; color: #94a3b8; display: block; margin-bottom: 5px; font-weight: 600; }
+        input, textarea { width: 100%; padding: 10px; background: rgba(15,23,42,0.8); border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; color: white; margin-bottom: 10px; font-size: 14px; }
+        input:focus, textarea:focus { outline: none; border-color: var(--primary); }
+        .chan-row { display: flex; gap: 10px; margin-bottom: 10px; }
+        .chan-row input { margin-bottom: 0; }
+        .btn-del { background: var(--danger); color: white; border: none; border-radius: 8px; padding: 0 12px; cursor: pointer; }
+        .actions { display: flex; gap: 10px; margin-top: 15px; }
+        .actions button { flex: 1; padding: 12px; }
+        .btn-success { background: var(--success); }
+        .btn-danger { background: var(--danger); }
+        .btn-save { background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); }
     </style>
 </head>
 <body>
-    <div class="card">
-        <h1>🚀 Telegram Auto-Forwarder</h1>
+    <div class="header">
+        <h1>🚀 Ultimate TG Panel</h1>
+        <button class="btn btn-primary" onclick="addAccount()">➕ Add Account</button>
+    </div>
 
-        <div class="status-box">
-            <div class="status-text">
-                <div class="dot" id="status-dot"></div>
-                <span id="status-text">Stopped</span>
+    <div class="grid" id="account-grid">
+        {% for acc in accounts %}
+        <div class="card" id="card-{{ acc.id }}" data-id="{{ acc.id }}">
+            <div class="card-header">
+                <input type="text" id="name-{{ acc.id }}" value="{{ acc.name }}" style="background: transparent; border: none; padding: 0; margin: 0; font-size: 18px; font-weight: 700; width: 60%; color: white;" onchange="saveAccount('{{ acc.id }}')">
+                <button class="btn" style="padding: 5px 10px; font-size: 12px; background: rgba(239,68,68,0.2); color: #fca5a5;" onclick="deleteAccount('{{ acc.id }}')">Delete</button>
             </div>
-            <div class="timer" id="timer-display">00:00</div>
+
+            <div class="status-box">
+                <div class="status-text">
+                    <div class="dot" id="dot-{{ acc.id }}"></div>
+                    <span id="text-{{ acc.id }}">Stopped</span>
+                </div>
+                <div class="timer" id="timer-{{ acc.id }}">00:00</div>
+            </div>
+
+            <label>Session String</label>
+            <input type="password" id="session-{{ acc.id }}" value="{{ acc.session }}" placeholder="Paste session here" onchange="saveAccount('{{ acc.id }}')">
+
+            <label>Channels</label>
+            <div id="channels-{{ acc.id }}">
+                {% for chan in acc.channels %}
+                <div class="chan-row">
+                    <input type="text" class="chan-input-{{ acc.id }}" value="{{ chan }}" placeholder="@channel or -100..." onchange="saveAccount('{{ acc.id }}')">
+                    <button class="btn-del" onclick="this.parentElement.remove(); saveAccount('{{ acc.id }}')">✕</button>
+                </div>
+                {% endfor %}
+            </div>
+            <button class="btn" style="width: 100%; padding: 8px; font-size: 12px; background: rgba(255,255,255,0.1); margin-bottom: 10px;" onclick="addChannel('{{ acc.id }}')">➕ Add Channel</button>
+
+            <label>Delay (Seconds)</label>
+            <input type="number" id="delay-{{ acc.id }}" value="{{ acc.delay }}" min="10" onchange="saveAccount('{{ acc.id }}')">
+
+            <div class="actions">
+                <button id="btn-toggle-{{ acc.id }}" class="btn btn-success" onclick="toggleBot('{{ acc.id }}')">▶️ Start</button>
+                <button class="btn btn-save" onclick="saveAccount('{{ acc.id }}')">💾 Save</button>
+            </div>
         </div>
-
-        <label>Session String</label>
-        <input type="password" id="session" value="{{ config.session }}" placeholder="Paste your 1BVtsOK... string here">
-
-        <label>Target Channels (One per line)</label>
-        <textarea id="channels" placeholder="@channel_1&#10;-1001234567890">{% for c in config.channels %}{{ c }}
-{% endfor %}</textarea>
-
-        <label>Loop Delay (Seconds)</label>
-        <input type="number" id="delay" value="{{ config.delay }}" min="10">
-
-        <button class="btn btn-save" onclick="saveConfig()">💾 Save Configuration</button>
-        <button class="btn btn-start" id="toggle-btn" onclick="toggleBot()">▶️ Start Automation</button>
+        {% endfor %}
     </div>
 
     <script>
-        async function updateStatus() {
+        async function updateStatus(id) {
             try {
-                const res = await fetch('/api/status');
+                const res = await fetch('/api/status/' + id);
                 const data = await res.json();
                 
-                const dot = document.getElementById('status-dot');
-                const text = document.getElementById('status-text');
-                const btn = document.getElementById('toggle-btn');
-                const timerDisplay = document.getElementById('timer-display');
+                const dot = document.getElementById('dot-' + id);
+                const text = document.getElementById('text-' + id);
+                const btn = document.getElementById('btn-toggle-' + id);
+                const timerDisplay = document.getElementById('timer-' + id);
 
                 if (data.is_running) {
                     dot.className = 'dot active';
                     text.innerText = 'Running';
-                    btn.innerText = '🛑 Stop Automation';
-                    btn.className = 'btn btn-stop';
+                    btn.innerText = '🛑 Stop';
+                    btn.className = 'btn btn-danger';
                     
                     const m = Math.floor(data.seconds_left / 60);
                     const s = data.seconds_left % 60;
@@ -82,8 +106,8 @@
                 } else {
                     dot.className = 'dot';
                     text.innerText = 'Stopped';
-                    btn.innerText = '▶️ Start Automation';
-                    btn.className = 'btn btn-start';
+                    btn.innerText = '▶️ Start';
+                    btn.className = 'btn btn-success';
                     
                     const m = Math.floor(data.delay / 60);
                     const s = data.delay % 60;
@@ -92,28 +116,52 @@
             } catch (e) {}
         }
 
-        // Run every 1 second to update the visual timer
-        updateStatus();
-        setInterval(updateStatus, 1000);
+        // Initialize timers for all cards on page load
+        document.querySelectorAll('.card').forEach(card => {
+            const id = card.getAttribute('data-id');
+            updateStatus(id);
+            setInterval(() => updateStatus(id), 1000);
+        });
 
-        async function saveConfig() {
-            const session = document.getElementById('session').value;
-            const channels = document.getElementById('channels').value;
-            const delay = document.getElementById('delay').value;
-            
-            const res = await fetch('/api/save', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ session, channels, delay })
-            });
-            const data = await res.json();
-            alert(data.message);
-            updateStatus();
+        async function addAccount() {
+            await fetch('/add_account', { method: 'POST' });
+            window.location.reload();
         }
 
-        async function toggleBot() {
-            await fetch('/api/toggle', { method: 'POST' });
-            updateStatus();
+        async function deleteAccount(id) {
+            if(confirm("Delete this account?")) {
+                await fetch('/delete_account/' + id, { method: 'POST' });
+                window.location.reload();
+            }
+        }
+
+        function addChannel(id) {
+            const container = document.getElementById('channels-' + id);
+            const row = document.createElement('div');
+            row.className = 'chan-row';
+            row.innerHTML = `
+                <input type="text" class="chan-input-${id}" placeholder="@channel or -100..." onchange="saveAccount('${id}')">
+                <button class="btn-del" onclick="this.parentElement.remove(); saveAccount('${id}')">✕</button>
+            `;
+            container.appendChild(row);
+        }
+
+        async function saveAccount(id) {
+            const name = document.getElementById('name-' + id).value;
+            const session = document.getElementById('session-' + id).value;
+            const delay = document.getElementById('delay-' + id).value;
+            const channels = Array.from(document.querySelectorAll('.chan-input-' + id)).map(input => input.value);
+
+            await fetch('/save_account/' + id, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ name, session, channels, delay })
+            });
+        }
+
+        async function toggleBot(id) {
+            await fetch('/toggle/' + id, { method: 'POST' });
+            updateStatus(id);
         }
     </script>
 </body>
