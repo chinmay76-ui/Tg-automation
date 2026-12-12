@@ -11,65 +11,85 @@ load_dotenv()
 
 ACCOUNT_ID = sys.argv[1] if len(sys.argv) > 1 else None
 TIMER_FILE = f"timer_{ACCOUNT_ID}.txt"
-DELAY = 300  # FIXED 5 MINUTES (300 SECONDS)
-
-async def forward_message(client, target, message_id):
-    try:
-        await client.forward_messages(entity=target, messages=message_id, from_peer='me')
-        print(f"[{ACCOUNT_ID}] [OK] Sent to {target}")
-    except Exception as e:
-        print(f"[{ACCOUNT_ID}] [ERROR] Failed to send to {target}: {e}")
+DELAY = 300  # EXACTLY 5 MINUTES
 
 async def main():
     if not ACCOUNT_ID:
         return
 
+    # 1. Load Account Data
     try:
         with open('accounts.json', 'r') as f:
             data = json.load(f)
         acc = next((a for a in data['accounts'] if a['id'] == ACCOUNT_ID), None)
-    except:
-        print("Failed to load accounts.json")
+    except Exception as e:
+        print(f"Config Load Error: {e}")
         return
 
-    if not acc or not acc.get('session'):
-        print("No session string found.")
+    if not acc:
+        print("Account not found in JSON.")
         return
 
-    client = TelegramClient(StringSession(acc['session']), int(os.getenv('API_ID')), os.getenv('API_HASH'))
-    await client.start()
-    print(f"[{ACCOUNT_ID}] Started. Loop is exactly 5 minutes.")
+    # 2. Get Session (Render Env Var takes priority, then UI)
+    session_str = os.getenv('SESSION_STRING')
+    if not session_str or session_str.strip() == "":
+        session_str = acc.get('session', '')
+    
+    if not session_str:
+        print("CRITICAL ERROR: No session string found.")
+        return
 
+    print(f"[{ACCOUNT_ID}] Connecting to Telegram...")
+    
+    # 3. Start Client
+    client = TelegramClient(StringSession(session_str), int(os.getenv('API_ID')), os.getenv('API_HASH'))
+    try:
+        await client.start()
+        print(f"[{ACCOUNT_ID}] Connected! Starting loop...")
+    except Exception as e:
+        print(f"[{ACCOUNT_ID}] Login Failed: {e}")
+        return
+
+    # 4. The Infinite 5-Minute Loop
     while True:
         try:
-            # 1. Save the exact time the next message will be sent
+            # Write the EXACT time the next message will be sent
+            next_run = time.time() + DELAY
             with open(TIMER_FILE, 'w') as f:
-                f.write(str(time.time() + DELAY))
+                f.write(str(next_run))
 
-            # 2. Reload config to catch any channel changes
+            # Fetch latest channels from JSON
             try:
                 with open('accounts.json', 'r') as f:
                     data = json.load(f)
                 current_acc = next((a for a in data['accounts'] if a['id'] == ACCOUNT_ID), None)
-                channels = current_acc['channels'] if current_acc else []
+                channels = current_acc.get('channels', []) if current_acc else []
             except:
                 channels = []
 
-            # 3. Send the message
+            # Send the message
             if channels:
                 messages = await client.get_messages('me', limit=1)
                 if messages:
                     msg_id = messages[0].id
-                    print(f"[{ACCOUNT_ID}] Forwarding message...")
-                    tasks = [forward_message(client, c, msg_id) for c in channels]
-                    await asyncio.gather(*tasks)
-            
-            # 4. Wait exactly 5 minutes (300 seconds)
+                    print(f"[{ACCOUNT_ID}] Forwarding msg {msg_id} to {len(channels)} channels...")
+                    
+                    for channel in channels:
+                        try:
+                            await client.forward_messages(entity=channel, messages=msg_id, from_peer='me')
+                            print(f"[{ACCOUNT_ID}] OK: {channel}")
+                        except Exception as e:
+                            print(f"[{ACCOUNT_ID}] FAIL: {channel} -> {e}")
+            else:
+                print(f"[{ACCOUNT_ID}] No channels configured.")
+
+            # Sleep for 5 minutes
+            print(f"[{ACCOUNT_ID}] Waiting 5 minutes...")
             await asyncio.sleep(DELAY)
 
         except Exception as e:
             print(f"[{ACCOUNT_ID}] Loop Error: {e}")
-            await asyncio.sleep(10) # Wait 10s before retrying, don't break the loop
+            await asyncio.sleep(10)
 
 if __name__ == '__main__':
     asyncio.run(main())
