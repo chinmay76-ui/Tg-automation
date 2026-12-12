@@ -9,6 +9,7 @@ from dotenv import load_dotenv
 from telethon import TelegramClient
 from telethon.sessions import StringSession
 from telethon.errors import FloodWaitError
+from telethon.tl.types import MessageEntityCustomEmoji # <-- CRITICAL IMPORT
 
 load_dotenv()
 
@@ -24,16 +25,41 @@ INVISIBLE_CHARS = ['\u200b', '\u200c', '\u200d', '\ufeff']
 
 async def send_with_spintax(client, target, message):
     spintax = random.choice(INVISIBLE_CHARS)
+    new_text = (message.text or "") + spintax
+    
+    # Extract the custom emoji data (document_id) from the original message
+    new_entities = []
+    if message.entities:
+        for entity in message.entities:
+            if isinstance(entity, MessageEntityCustomEmoji):
+                # Recreate the emoji entity exactly as it was
+                new_entities.append(
+                    MessageEntityCustomEmoji(
+                        offset=entity.offset,
+                        length=entity.length,
+                        document_id=entity.document_id
+                    )
+                )
+
     try:
+        # Send the message WITH the emoji data attached
         if message.media:
-            caption = (message.text or "") + spintax
-            await client.send_file(target, message.media, caption=caption)
+            await client.send_file(
+                target, 
+                message.media, 
+                caption=new_text, 
+                formatting_entities=new_entities
+            )
         else:
-            text = (message.text or "") + spintax
-            await client.send_message(target, text)
+            await client.send_message(
+                target, 
+                new_text, 
+                formatting_entities=new_entities
+            )
             
-        print(f"[{ACCOUNT_ID}] [OK] Sent to {target}")
+        print(f"[{ACCOUNT_ID}] [OK] Sent to {target} (Animated emojis preserved)")
         return True
+        
     except FloodWaitError as e:
         wait_seconds = e.seconds
         print(f"[{ACCOUNT_ID}] ⚠️ FLOOD WAIT! Sleeping for {wait_seconds} seconds...")
@@ -44,7 +70,6 @@ async def send_with_spintax(client, target, message):
         return False
 
 def log_history():
-    """Saves the exact time the cycle finished to a history file."""
     now_str = datetime.datetime.now().strftime("%H:%M:%S")
     date_str = datetime.datetime.now().strftime("%d %b")
     history_file = f"history_{ACCOUNT_ID}.json"
@@ -56,7 +81,6 @@ def log_history():
                 history = json.load(f)
         except: pass
     
-    # Add new log to the top, keep only the last 10
     history.insert(0, {"date": date_str, "time": now_str})
     history = history[:10]
     
@@ -77,7 +101,6 @@ async def main():
         return
 
     print(f"[{ACCOUNT_ID}] Connecting...")
-    # Syntax fixed here (removed extra parenthesis)
     client = TelegramClient(StringSession(acc['session']), int(os.getenv('API_ID')), os.getenv('API_HASH'))
     
     try:
@@ -87,7 +110,6 @@ async def main():
         print(f"[{ACCOUNT_ID}] Login Failed: {e}")
         return
 
-    # INFINITE LOOP STARTS HERE
     while True:
         try:
             try:
@@ -110,13 +132,11 @@ async def main():
                             delay = random.randint(MIN_DELAY_BETWEEN_CHANNELS, MAX_DELAY_BETWEEN_CHANNELS)
                             await asyncio.sleep(delay)
                     
-                    # Log the exact time it finished this cycle
                     log_history()
                     print(f"[{ACCOUNT_ID}] Cycle finished and logged.")
             else:
                 print(f"[{ACCOUNT_ID}] No channels configured.")
 
-            # Wait 10 seconds before restarting
             print(f"[{ACCOUNT_ID}] Restarting in {RESTART_DELAY}s...")
             await asyncio.sleep(RESTART_DELAY)
 
