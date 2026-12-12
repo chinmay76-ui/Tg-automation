@@ -55,8 +55,7 @@
                     <div class="dot" id="dot-{{ acc.id }}"></div>
                     <span id="text-{{ acc.id }}">Stopped</span>
                 </div>
-                <div class="timer" id="timer-{{ acc.id }}">05:00</div>
-            </div>
+                    <div class="timer" id="timer-{{ acc.id }}">09:00</div>            </div>
 
             <label>Session String</label>
             <input type="password" id="session-{{ acc.id }}" value="{{ acc.session }}" placeholder="Paste 1BVtsOK... session here" onchange="saveAccount('{{ acc.id }}')">
@@ -105,7 +104,7 @@
                     text.innerText = 'Stopped';
                     btn.innerText = '▶️ Start (5 Min Loop)';
                     btn.className = 'btn btn-success';
-                    timerDisplay.innerText = '05:00';
+                    timerDisplay.innerText = '09:00';
                 }
             } catch (e) {}
         }
