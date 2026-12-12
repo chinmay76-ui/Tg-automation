@@ -9,7 +9,7 @@ from dotenv import load_dotenv
 from telethon import TelegramClient
 from telethon.sessions import StringSession
 from telethon.errors import FloodWaitError
-from telethon.tl.types import MessageEntityCustomEmoji # <-- CRITICAL IMPORT
+from telethon.tl.types import MessageEntityCustomEmoji
 
 load_dotenv()
 
@@ -24,15 +24,15 @@ MAX_DELAY_BETWEEN_CHANNELS = 40
 INVISIBLE_CHARS = ['\u200b', '\u200c', '\u200d', '\ufeff']
 
 async def send_with_spintax(client, target, message):
+    """Copies text and custom emojis, but ignores Markdown formatting so ** stays visible."""
     spintax = random.choice(INVISIBLE_CHARS)
     new_text = (message.text or "") + spintax
     
-    # Extract the custom emoji data (document_id) from the original message
+    # Extract ONLY the custom emoji data (ignore bold/italic/links)
     new_entities = []
     if message.entities:
         for entity in message.entities:
             if isinstance(entity, MessageEntityCustomEmoji):
-                # Recreate the emoji entity exactly as it was
                 new_entities.append(
                     MessageEntityCustomEmoji(
                         offset=entity.offset,
@@ -42,22 +42,24 @@ async def send_with_spintax(client, target, message):
                 )
 
     try:
-        # Send the message WITH the emoji data attached
+        # parse_mode=None ensures raw text (like **) is NOT converted to bold
         if message.media:
             await client.send_file(
                 target, 
                 message.media, 
                 caption=new_text, 
+                parse_mode=None, 
                 formatting_entities=new_entities
             )
         else:
             await client.send_message(
                 target, 
                 new_text, 
+                parse_mode=None, 
                 formatting_entities=new_entities
             )
             
-        print(f"[{ACCOUNT_ID}] [OK] Sent to {target} (Animated emojis preserved)")
+        print(f"[{ACCOUNT_ID}] [OK] Sent to {target} (Formatting preserved)")
         return True
         
     except FloodWaitError as e:
@@ -110,6 +112,7 @@ async def main():
         print(f"[{ACCOUNT_ID}] Login Failed: {e}")
         return
 
+    # INFINITE LOOP
     while True:
         try:
             try:
