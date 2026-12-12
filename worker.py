@@ -9,14 +9,18 @@ from dotenv import load_dotenv
 from telethon import TelegramClient
 from telethon.sessions import StringSession
 from telethon.errors import FloodWaitError
+from telethon.tl.types import MessageEntityCustomEmoji
 
 load_dotenv()
 
 ACCOUNT_ID = sys.argv[1] if len(sys.argv) > 1 else None
 
 RESTART_DELAY = 10
+
+# 🛡️ UNIFIED DELAYS (For both Copy and Forward)
 MIN_DELAY_BETWEEN_CHANNELS = 20
 MAX_DELAY_BETWEEN_CHANNELS = 40
+
 INVISIBLE_CHARS = ['\u200b', '\u200c', '\u200d', '\ufeff']
 
 # MODE 1: Copy & Paste (No Tag, uses Spintax, Keeps ALL formatting)
@@ -24,30 +28,36 @@ async def send_with_spintax(client, target, message):
     spintax = random.choice(INVISIBLE_CHARS)
     new_text = (message.text or "") + spintax
     
-    # Copy ALL formatting (Bold, Links, Emojis, etc.)
     new_entities = []
     if message.entities:
-        new_entities = message.entities
+        for entity in message.entities:
+            if isinstance(entity, MessageEntityCustomEmoji):
+                new_entities.append(
+                    MessageEntityCustomEmoji(
+                        offset=entity.offset,
+                        length=entity.length,
+                        document_id=entity.document_id
+                    )
+                )
 
     try:
-        # parse_mode=None ensures raw text (like **) is converted properly using the entities
         if message.media:
             await client.send_file(
                 target, 
                 message.media, 
                 caption=new_text, 
-                parse_mode=None, 
+                parse_mode='markdown', 
                 formatting_entities=new_entities
             )
         else:
             await client.send_message(
                 target, 
                 new_text, 
-                parse_mode=None, 
+                parse_mode='markdown', 
                 formatting_entities=new_entities
             )
             
-        print(f"[{ACCOUNT_ID}] [OK - COPY] Sent to {target} (Full formatting preserved)")
+        print(f"[{ACCOUNT_ID}] [OK - COPY] Sent to {target}")
         return True
     except FloodWaitError as e:
         print(f"[{ACCOUNT_ID}] ⚠️ FLOOD WAIT! Sleeping for {e.seconds} seconds...")
@@ -131,7 +141,9 @@ async def main():
                             await send_with_spintax(client, channel, latest_msg)
                             
                         if i < len(channels) - 1:
+                            # Unified delay for both modes
                             delay = random.randint(MIN_DELAY_BETWEEN_CHANNELS, MAX_DELAY_BETWEEN_CHANNELS)
+                            print(f"[{ACCOUNT_ID}] ⏳ Wait: {delay} seconds before next channel...")
                             await asyncio.sleep(delay)
                     
                     log_history()
