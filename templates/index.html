@@ -10,21 +10,31 @@
         * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Outfit', sans-serif; }
         body { background-color: var(--bg-dark); color: #e2e8f0; min-height: 100vh; padding: 40px 20px; }
         .header { display: flex; justify-content: space-between; align-items: center; max-width: 900px; margin: 0 auto 30px auto; background: rgba(30,41,59,0.7); padding: 20px 30px; border-radius: 20px; border: 1px solid rgba(255,255,255,0.1); }
-        h1 { font-size: 24px; font-weight: 700; background: linear-gradient(to right, #818cf8, #c084fc); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        
+        /* CSS Warning Fixed here */
+        h1 { font-size: 24px; font-weight: 700; background: linear-gradient(to right, #818cf8, #c084fc); background-clip: text; -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        
         .btn { padding: 12px 24px; border: none; border-radius: 12px; font-weight: 600; cursor: pointer; transition: 0.3s; color: white; }
         .btn-primary { background: var(--primary); }
         .btn-primary:hover { background: #4f46e5; }
         .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(400px, 1fr)); gap: 20px; max-width: 900px; margin: 0 auto; }
         .card { background: rgba(30,41,59,0.7); border: 1px solid rgba(255,255,255,0.1); border-radius: 20px; padding: 25px; }
         .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; padding-bottom: 10px; border-bottom: 1px solid rgba(255,255,255,0.1); }
-        .status-box { display: flex; justify-content: space-between; align-items: center; background: rgba(0,0,0,0.3); padding: 10px; border-radius: 10px; margin-bottom: 15px; }
-        .status-left { display: flex; flex-direction: column; gap: 4px; }
+        
+        .status-box { display: flex; justify-content: space-between; align-items: center; background: rgba(0,0,0,0.3); padding: 10px 15px; border-radius: 10px; margin-bottom: 15px; }
         .status-text { font-weight: 600; font-size: 14px; display: flex; align-items: center; gap: 8px; }
-        .cycle-text { font-size: 11px; color: #94a3b8; font-weight: 600; text-transform: uppercase; }
         .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--danger); }
         .dot.active { background: var(--success); box-shadow: 0 0 10px var(--success); animation: pulse 1.5s infinite; }
         @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.5; } 100% { opacity: 1; } }
-        .timer { font-family: monospace; font-size: 18px; color: #38bdf8; font-weight: bold; }
+
+        /* History Table Styles */
+        .history-box { margin-top: 15px; background: rgba(0,0,0,0.2); border-radius: 10px; padding: 10px; height: 120px; overflow-y: auto; }
+        .history-title { font-size: 11px; text-transform: uppercase; color: #94a3b8; font-weight: 700; margin-bottom: 5px; }
+        table { width: 100%; border-collapse: collapse; font-size: 12px; }
+        th { text-align: left; color: #94a3b8; padding: 5px; border-bottom: 1px solid rgba(255,255,255,0.1); position: sticky; top: 0; background: rgba(30,41,59,1); }
+        td { padding: 6px 5px; border-bottom: 1px solid rgba(255,255,255,0.05); font-family: monospace; }
+        .success-text { color: var(--success); font-weight: bold; }
+
         label { font-size: 12px; color: #94a3b8; display: block; margin-bottom: 5px; font-weight: 600; }
         input { width: 100%; padding: 10px; background: rgba(15,23,42,0.8); border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; color: white; margin-bottom: 10px; font-size: 14px; }
         input:focus { outline: none; border-color: var(--primary); }
@@ -53,15 +63,11 @@
             </div>
 
             <div class="status-box">
-                <div class="status-left">
-                    <div class="status-text">
-                        <div class="dot" id="dot-{{ acc.id }}"></div>
-                        <span id="text-{{ acc.id }}">Stopped</span>
-                    </div>
-                    <!-- Show dynamic cycle time here -->
-                    <div class="cycle-text">Full Cycle: ~{{ acc.cycle_time_str }}</div>
+                <div class="status-text">
+                    <div class="dot" id="dot-{{ acc.id }}"></div>
+                    <span id="text-{{ acc.id }}">Stopped</span>
                 </div>
-                <div class="timer" id="timer-{{ acc.id }}">00:00</div>
+                <div style="font-size: 12px; font-weight: 600; color: #94a3b8;">No Timer (Loops Forever)</div>
             </div>
 
             <label>Session String</label>
@@ -78,8 +84,25 @@
             </div>
             <button class="btn" style="width: 100%; padding: 8px; font-size: 12px; background: rgba(255,255,255,0.1);" onclick="addChannel('{{ acc.id }}')">➕ Add Channel</button>
 
+            <!-- History Table -->
+            <div class="history-box">
+                <div class="history-title">Cycle Completion History</div>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Time Finished</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="history-body-{{ acc.id }}">
+                        <tr><td colspan="3" style="text-align:center; color:#64748b;">Waiting for first cycle...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
             <div class="actions">
-                <button id="btn-toggle-{{ acc.id }}" class="btn btn-success" onclick="toggleBot('{{ acc.id }}')">▶️ Start (Auto Loop)</button>
+                <button id="btn-toggle-{{ acc.id }}" class="btn btn-success" onclick="toggleBot('{{ acc.id }}')">▶️ Start Automation</button>
                 <button class="btn btn-save" onclick="saveAccount('{{ acc.id }}')">💾 Save</button>
             </div>
         </div>
@@ -95,31 +118,42 @@
                 const dot = document.getElementById('dot-' + id);
                 const text = document.getElementById('text-' + id);
                 const btn = document.getElementById('btn-toggle-' + id);
-                const timerDisplay = document.getElementById('timer-' + id);
+                const historyBody = document.getElementById('history-body-' + id);
 
                 if (data.is_running) {
                     dot.className = 'dot active';
                     text.innerText = 'Running';
-                    btn.innerText = '🛑 Stop';
+                    btn.innerText = '🛑 Stop Automation';
                     btn.className = 'btn btn-danger';
-                    
-                    const m = Math.floor(data.seconds_left / 60);
-                    const s = data.seconds_left % 60;
-                    timerDisplay.innerText = m.toString().padStart(2, '0') + ':' + s.toString().padStart(2, '0');
                 } else {
                     dot.className = 'dot';
                     text.innerText = 'Stopped';
-                    btn.innerText = '▶️ Start (Auto Loop)';
+                    btn.innerText = '▶️ Start Automation';
                     btn.className = 'btn btn-success';
-                    timerDisplay.innerText = '00:00';
                 }
+
+                // Update History Table
+                if (data.history && data.history.length > 0) {
+                    let html = '';
+                    data.history.forEach(row => {
+                        html += `<tr>
+                            <td>${row.date}</td>
+                            <td>${row.time}</td>
+                            <td class="success-text">✅ Success</td>
+                        </tr>`;
+                    });
+                    historyBody.innerHTML = html;
+                } else {
+                    historyBody.innerHTML = '<tr><td colspan="3" style="text-align:center; color:#64748b;">Waiting for first cycle...</td></tr>';
+                }
+
             } catch (e) {}
         }
 
         document.querySelectorAll('.card').forEach(card => {
             const id = card.getAttribute('data-id');
             updateStatus(id);
-            setInterval(() => updateStatus(id), 1000);
+            setInterval(() => updateStatus(id), 2000); // Update every 2 seconds
         });
 
         async function addAccount() {
