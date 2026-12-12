@@ -37,27 +37,22 @@ def is_running(acc_id):
 @app.route("/")
 def index():
     data = load_accounts()
-    current_time = time.time()
-    
-    for acc in data['accounts']:
-        acc['is_running'] = is_running(acc['id'])
-        
-        if acc['is_running']:
-            timer_file = f"timer_{acc['id']}.txt"
-            if os.path.exists(timer_file):
-                try:
-                    with open(timer_file, 'r') as f:
-                        next_run = float(f.read().strip())
-                    seconds_left = int(next_run - current_time)
-                    acc['seconds_left'] = max(0, seconds_left) 
-                except:
-                    acc['seconds_left'] = acc['delay']
-            else:
-                acc['seconds_left'] = acc['delay']
-        else:
-            acc['seconds_left'] = acc['delay']
-
     return render_template("index.html", accounts=data['accounts'])
+
+@app.route("/api/status/<acc_id>")
+def status(acc_id):
+    running = is_running(acc_id)
+    seconds_left = 300 # Default 5 mins
+    
+    if running and os.path.exists(f"timer_{acc_id}.txt"):
+        try:
+            with open(f"timer_{acc_id}.txt", 'r') as f:
+                next_run = float(f.read().strip())
+            seconds_left = max(0, int(next_run - time.time()))
+        except:
+            pass
+            
+    return jsonify({"is_running": running, "seconds_left": seconds_left})
 
 @app.route("/add_account", methods=["POST"])
 def add_account():
@@ -66,8 +61,7 @@ def add_account():
         "id": str(uuid.uuid4())[:8],
         "name": f"Account {len(data['accounts']) + 1}",
         "session": "",
-        "channels": [""],
-        "delay": 60
+        "channels": [""]
     }
     data['accounts'].append(new_acc)
     save_accounts(data)
@@ -80,8 +74,7 @@ def delete_account(acc_id):
     data = load_accounts()
     data['accounts'] = [a for a in data['accounts'] if a['id'] != acc_id]
     save_accounts(data)
-    timer_file = f"timer_{acc_id}.txt"
-    if os.path.exists(timer_file): os.remove(timer_file)
+    if os.path.exists(f"timer_{acc_id}.txt"): os.remove(f"timer_{acc_id}.txt")
     return jsonify({"status": "success"})
 
 @app.route("/save_account/<acc_id>", methods=["POST"])
@@ -93,7 +86,6 @@ def save_account(acc_id):
             acc['name'] = req.get('name', acc['name'])
             acc['session'] = req.get('session', acc['session'])
             acc['channels'] = [c.strip() for c in req.get('channels', []) if c.strip()]
-            acc['delay'] = int(req.get('delay', 60))
             break
     save_accounts(data)
     return jsonify({"status": "success"})
@@ -122,24 +114,6 @@ def toggle_worker(acc_id):
         with open(pid_file, "w") as f:
             f.write(str(proc.pid))
         return jsonify({"is_running": True})
-
-@app.route("/api/status/<acc_id>")
-def status(acc_id):
-    running = is_running(acc_id)
-    data = load_accounts()
-    acc = next((a for a in data['accounts'] if a['id'] == acc_id), None)
-    delay = acc['delay'] if acc else 60
-    
-    seconds_left = delay
-    if running and os.path.exists(f"timer_{acc_id}.txt"):
-        try:
-            with open(f"timer_{acc_id}.txt", 'r') as f:
-                next_run = float(f.read().strip())
-            seconds_left = max(0, int(next_run - time.time()))
-        except:
-            pass
-            
-    return jsonify({"is_running": running, "seconds_left": seconds_left, "delay": delay})
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 5000)), debug=False)
