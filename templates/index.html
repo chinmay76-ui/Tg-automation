@@ -120,8 +120,8 @@
             if (timers[id]) clearInterval(timers[id]);
 
             timers[id] = setInterval(() => {
-                if (secondsLeft <= 0) {
-                    secondsLeft = parseInt(document.getElementById('delay-' + id).value); // Reset to delay
+                if (secondsLeft < 0) {
+                    secondsLeft = parseInt(document.getElementById('delay-' + id).value); 
                 }
                 
                 const m = Math.floor(secondsLeft / 60);
@@ -137,7 +137,6 @@
             if (timers[id]) clearInterval(timers[id]);
         }
 
-        // Load exact time remaining from Python when page loads
         document.addEventListener("DOMContentLoaded", () => {
             document.querySelectorAll('.card').forEach(card => {
                 const id = card.getAttribute('data-acc-id');
@@ -208,7 +207,7 @@
                 dot.className = "dot dot-running";
                 statusText.innerText = "Running";
                 statusText.className = "text-success";
-                startVisualTimer(id, delay); // Start timer from full delay
+                startVisualTimer(id, delay);
             } else {
                 btn.innerText = "▶️ Start Bot";
                 btn.className = "btn btn-success";

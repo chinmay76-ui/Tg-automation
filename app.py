@@ -39,10 +39,15 @@ def index():
     for acc in data['accounts']:
         acc['is_running'] = is_running(acc['id'])
         
-        # Calculate exact seconds left for the visual timer
-        if acc['is_running'] and 'next_run' in acc:
+        if acc['is_running']:
+            # If the worker is just starting and hasn't saved a time yet
+            if 'next_run' not in acc or acc['next_run'] == 0:
+                acc['next_run'] = current_time + acc['delay']
+            
+            # Calculate exact seconds left
             seconds_left = int(acc['next_run'] - current_time)
-            acc['seconds_left'] = max(0, seconds_left) # Don't show negative numbers
+            # If it's negative (lag), just set it to 0. Don't instantly reset it to delay.
+            acc['seconds_left'] = max(0, seconds_left) 
         else:
             acc['seconds_left'] = acc['delay']
 
