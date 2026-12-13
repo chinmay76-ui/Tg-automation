@@ -10,55 +10,46 @@ from telethon import TelegramClient
 from telethon.sessions import StringSession
 from telethon.errors import FloodWaitError
 from telethon.tl.types import MessageEntityCustomEmoji
+from telethon.extensions import markdown  # <-- CRITICAL IMPORT
 
 load_dotenv()
 
 ACCOUNT_ID = sys.argv[1] if len(sys.argv) > 1 else None
 
 RESTART_DELAY = 10
-
-# 🛡️ UNIFIED DELAYS (For both Copy and Forward)
 MIN_DELAY_BETWEEN_CHANNELS = 20
 MAX_DELAY_BETWEEN_CHANNELS = 40
-
 INVISIBLE_CHARS = ['\u200b', '\u200c', '\u200d', '\ufeff']
 
-# MODE 1: Copy & Paste (No Tag, uses Spintax, Keeps ALL formatting)
+# MODE 1: Copy & Paste (No Tag, uses Spintax, Fixes ** and Emojis)
 async def send_with_spintax(client, target, message):
     spintax = random.choice(INVISIBLE_CHARS)
     new_text = (message.text or "") + spintax
     
-    # Extract ONLY the custom emoji data to keep them animated
-    new_entities = []
+    # 1. Extract custom animated emojis
+    custom_emojis = []
     if message.entities:
         for entity in message.entities:
             if isinstance(entity, MessageEntityCustomEmoji):
-                new_entities.append(
-                    MessageEntityCustomEmoji(
-                        offset=entity.offset,
-                        length=entity.length,
-                        document_id=entity.document_id
-                    )
-                )
+                custom_emojis.append(entity)
 
     try:
-        # parse_mode='markdown' forces Telegram to turn ** into bold text
-        if message.media:
-            await client.send_file(
-                target, 
-                message.media, 
-                caption=new_text, 
-                parse_mode='markdown', 
-                formatting_entities=new_entities
-            )
+        if not custom_emojis:
+            # NO animated emojis: Just use native markdown (fixes ** instantly)
+            if message.media:
+                await client.send_file(target, message.media, caption=new_text, parse_mode='markdown')
+            else:
+                await client.send_message(target, new_text, parse_mode='markdown')
         else:
-            await client.send_message(
-                target, 
-                new_text, 
-                parse_mode='markdown', 
-                formatting_entities=new_entities
-            )
+            # HAS animated emojis: Parse the ** manually, then apply the emojis
+            parsed_text, md_entities = markdown.parse(new_text)
+            combined_entities = md_entities + custom_emojis
             
+            if message.media:
+                await client.send_file(target, message.media, caption=parsed_text, parse_mode=None, formatting_entities=combined_entities)
+            else:
+                await client.send_message(target, parsed_text, parse_mode=None, formatting_entities=combined_entities)
+                
         print(f"[{ACCOUNT_ID}] [OK - COPY] Sent to {target}")
         return True
     except FloodWaitError as e:
@@ -143,7 +134,6 @@ async def main():
                             await send_with_spintax(client, channel, latest_msg)
                             
                         if i < len(channels) - 1:
-                            # Unified delay for both modes
                             delay = random.randint(MIN_DELAY_BETWEEN_CHANNELS, MAX_DELAY_BETWEEN_CHANNELS)
                             print(f"[{ACCOUNT_ID}] ⏳ Wait: {delay} seconds before next channel...")
                             await asyncio.sleep(delay)
