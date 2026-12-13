@@ -5,17 +5,32 @@ import signal
 import json
 import sys
 import uuid
+import requests
 
 app = Flask(__name__)
 
+UPSTASH_URL = os.getenv("UPSTASH_URL")
+UPSTASH_TOKEN = os.getenv("UPSTASH_TOKEN")
+REDIS_KEY = "tg_accounts_data"
+
 def load_accounts():
-    if not os.path.exists('accounts.json'): return {"accounts": []}
-    try:
-        with open('accounts.json', 'r') as f: return json.load(f)
-    except: return {"accounts": []}
+    if UPSTASH_URL and UPSTASH_TOKEN:
+        try:
+            res = requests.get(f"{UPSTASH_URL}/get/{REDIS_KEY}", headers={"Authorization": f"Bearer {UPSTASH_TOKEN}"})
+            data = res.json().get("result")
+            if data: return json.loads(data)
+        except Exception as e:
+            print("DB Load Error:", e)
+    return {"accounts": []}
 
 def save_accounts(data):
-    with open('accounts.json', 'w') as f: json.dump(data, f, indent=4)
+    if UPSTASH_URL and UPSTASH_TOKEN:
+        try:
+            requests.post(f"{UPSTASH_URL}/set/{REDIS_KEY}", 
+                          headers={"Authorization": f"Bearer {UPSTASH_TOKEN}"}, 
+                          data=json.dumps(data))
+        except Exception as e:
+            print("DB Save Error:", e)
 
 def is_running(acc_id):
     pid_file = f"worker_{acc_id}.pid"
@@ -52,7 +67,7 @@ def add_account():
         "name": f"Account {len(data['accounts']) + 1}",
         "session": "",
         "channels": [""],
-        "mode": "copy"  # Default mode
+        "mode": "copy"
     }
     data['accounts'].append(new_acc)
     save_accounts(data)
@@ -76,7 +91,7 @@ def save_account(acc_id):
             acc['name'] = req.get('name', acc['name'])
             acc['session'] = req.get('session', acc['session'])
             acc['channels'] = [c.strip() for c in req.get('channels', []) if c.strip()]
-            acc['mode'] = req.get('mode', 'copy') # Save the mode
+            acc['mode'] = req.get('mode', 'copy')
             break
     save_accounts(data)
     return jsonify({"status": "success"})
