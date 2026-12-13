@@ -28,6 +28,7 @@ async def send_with_spintax(client, target, message):
     spintax = random.choice(INVISIBLE_CHARS)
     new_text = (message.text or "") + spintax
     
+    # Extract ONLY the custom emoji data to keep them animated
     new_entities = []
     if message.entities:
         for entity in message.entities:
@@ -41,6 +42,7 @@ async def send_with_spintax(client, target, message):
                 )
 
     try:
+        # parse_mode='markdown' forces Telegram to turn ** into bold text
         if message.media:
             await client.send_file(
                 target, 
